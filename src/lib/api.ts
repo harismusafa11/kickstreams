@@ -112,8 +112,8 @@ interface V1StreamsResponse {
 
 export async function fetchAllMatches(): Promise<MatchEvent[]> {
   const [groupedRes, v1Res] = await Promise.all([
-    fetchFromMirrors<StreamsResponse>("/streams", 60),
-    fetchFromMirrors<V1StreamsResponse>("/api/v1/streams", 60),
+    fetchFromMirrors<StreamsResponse>("/streams", 30),
+    fetchFromMirrors<V1StreamsResponse>("/api/v1/streams", 30),
   ]);
 
   const byKey = new Map<string, MatchEvent>();
@@ -231,6 +231,11 @@ export function isChannelEvent(match: MatchEvent): boolean {
 export function getMatchStatus(
   match: MatchEvent
 ): "live" | "upcoming" | "finished" {
+  // If upstream API explicitly flags any source as live, treat the match as live
+  if (match.additional_sources?.some((s) => s.live === true)) {
+    return "live";
+  }
+
   const now = Math.floor(Date.now() / 1000);
   const matchTime = match.match_timestamp;
   const nineMinutes = 9 * 60;
