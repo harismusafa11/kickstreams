@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, Menu, X, Tv, Home, Compass, Star, Settings } from "lucide-react";
+import { Search, Menu, X, Tv, Home, Calendar, Layers } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 
 function SearchInput() {
@@ -30,10 +30,11 @@ function SearchInput() {
       <Search size={15} color="var(--text-muted)" />
       <input
         type="text"
-        placeholder="Search matches..."
+        placeholder="Cari tim atau liga..."
         value={searchValue}
         onChange={handleSearchChange}
         id="search-input"
+        aria-label="Cari pertandingan"
       />
     </div>
   );
@@ -42,31 +43,6 @@ function SearchInput() {
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const [activeHash, setActiveHash] = useState("");
-
-  useEffect(() => {
-    setActiveHash(window.location.hash);
-    const handleHashChange = () => {
-      setActiveHash(window.location.hash);
-    };
-    
-    // Listen to hash change
-    window.addEventListener("hashchange", handleHashChange);
-    
-    // Check hash on interval/navigation fallback
-    const interval = setInterval(() => {
-      if (window.location.hash !== activeHash) {
-        setActiveHash(window.location.hash);
-      }
-    }, 500);
-
-    return () => {
-      window.removeEventListener("hashchange", handleHashChange);
-      clearInterval(interval);
-    };
-  }, [activeHash]);
-
-  const isHome = pathname === "/";
 
   return (
     <nav className="navbar" id="main-navbar">
@@ -78,7 +54,7 @@ export default function Navbar() {
             width={120}
             height={38}
             priority
-            style={{ height: 38, width: "auto" }}
+            style={{ height: 34, width: "auto" }}
           />
         </Link>
 
@@ -86,47 +62,41 @@ export default function Navbar() {
           <li>
             <Link
               href="/"
-              className={`nav-link ${isHome && !activeHash ? "active" : ""}`}
-              id="nav-home"
+              className={`nav-link ${pathname === "/" ? "active" : ""}`}
+              onClick={() => setMenuOpen(false)}
             >
               <Home size={15} />
-              Home
+              Beranda
             </Link>
           </li>
           <li>
             <Link
               href="/#live-section"
-              className={`nav-link ${
-                isHome && activeHash === "#live-section" ? "active" : ""
-              }`}
-              id="nav-live"
+              className="nav-link"
+              onClick={() => setMenuOpen(false)}
             >
               <Tv size={15} />
-              Live Now
+              Live Sekarang
             </Link>
           </li>
           <li>
             <Link
-              href="/#schedule-section"
-              className={`nav-link ${
-                isHome && activeHash === "#schedule-section" ? "active" : ""
-              }`}
-              id="nav-schedule"
+              href="/jadwal"
+              className={`nav-link ${pathname === "/jadwal" ? "active" : ""}`}
+              onClick={() => setMenuOpen(false)}
             >
-              <Compass size={15} />
-              Schedule
+              <Calendar size={15} />
+              Jadwal
             </Link>
           </li>
           <li>
             <Link
-              href="/#popular-section"
-              className={`nav-link ${
-                isHome && activeHash === "#popular-section" ? "active" : ""
-              }`}
-              id="nav-popular"
+              href="/kategori/soccer"
+              className={`nav-link ${pathname?.startsWith("/kategori") ? "active" : ""}`}
+              onClick={() => setMenuOpen(false)}
             >
-              <Star size={15} />
-              Popular
+              <Layers size={15} />
+              Sepak Bola
             </Link>
           </li>
         </ul>
@@ -138,7 +108,7 @@ export default function Navbar() {
                 <Search size={15} color="var(--text-muted)" />
                 <input
                   type="text"
-                  placeholder="Search matches..."
+                  placeholder="Cari tim atau liga..."
                   id="search-input"
                   disabled
                 />
@@ -151,7 +121,7 @@ export default function Navbar() {
           <button
             className="menu-toggle"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle menu"
+            aria-label="Buka menu navigasi"
             id="menu-toggle-btn"
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}

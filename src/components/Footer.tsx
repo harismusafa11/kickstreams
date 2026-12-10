@@ -1,157 +1,127 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, ShieldAlert, Heart, Compass, MessageSquare } from "lucide-react";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer
-      className="site-footer"
-      id="footer"
-      style={{
-        borderTop: "1px solid var(--border-subtle)",
-        background: "var(--bg-secondary)",
-        padding: "48px 24px 32px",
-      }}
-    >
-      <div
-        className="footer-inner"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 32,
-          maxWidth: 1440,
-          margin: "0 auto",
-        }}
-      >
-        {/* Brand Section */}
-        <div
-          className="footer-brand"
-          style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 300 }}
-        >
+    <footer className="site-footer" id="footer">
+      <div className="footer-inner">
+        <div>
           <Image
             src="/log0.webp"
             alt="kickTvStreams"
             width={120}
             height={38}
-            style={{ height: 38, width: "auto" }}
+            style={{ height: 34, width: "auto", marginBottom: 12 }}
           />
-          <span
-            className="footer-text"
-            style={{
-              fontSize: "13px",
-              color: "var(--text-secondary)",
-              lineHeight: 1.6,
-            }}
-          >
-            kickTvStreams adalah platform streaming olahraga terlengkap yang menyediakan siaran sepak bola, basket, balapan, kriket, dan olahraga lainnya secara gratis dengan live chat interaktif.
-          </span>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: "11px",
-              color: "var(--text-muted)",
-              marginTop: 4,
-            }}
-          >
-            <span>Made with</span>
-            <Heart
-              size={10}
-              color="var(--accent-live)"
-              fill="var(--accent-live)"
-            />
-            <span>for sports fans worldwide</span>
-          </div>
           <p
-            className="footer-copy"
-            style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: 4 }}
+            style={{
+              fontSize: 13.5,
+              color: "var(--text-secondary)",
+              lineHeight: 1.65,
+              maxWidth: 360,
+              marginBottom: 14,
+            }}
           >
-            &copy; {currentYear} kickTvStreams. Hak Cipta Dilindungi Undang-Undang.
+            kickTvStreams adalah portal siaran langsung olahraga gratis dengan
+            dukungan multi-mirror dan jalur anti-blokir untuk penonton di
+            Indonesia.
+          </p>
+          <p style={{ fontSize: 12, color: "var(--text-muted)" }}>
+            &copy; {currentYear} kickTvStreams. Seluruh hak cipta dilindungi.
           </p>
         </div>
 
-        {/* Quick Links Column */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div>
           <h4
             style={{
-              fontSize: "14px",
+              fontSize: 13,
               fontWeight: 700,
-              color: "var(--text-primary)",
-              letterSpacing: "0.05em",
               textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              marginBottom: 12,
+              color: "var(--text-primary)",
             }}
           >
-            Tautan Cepat
+            Kategori Populer
           </h4>
           <ul
-            className="footer-links"
             style={{
               listStyle: "none",
-              padding: 0,
               display: "flex",
               flexDirection: "column",
               gap: 8,
+              fontSize: 13.5,
             }}
           >
-            <li style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Compass size={13} color="var(--accent-live)" />
-              <Link
-                href="/"
-                style={{
-                  fontSize: "13px",
-                  color: "var(--text-secondary)",
-                  textDecoration: "none",
-                }}
-                className="hover-white"
-              >
-                Beranda
+            <li>
+              <Link href="/kategori/soccer" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+                Streaming Sepak Bola
               </Link>
             </li>
-            <li style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <MessageSquare size={13} color="var(--accent-live)" />
+            <li>
+              <Link href="/kategori/basketball" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+                Streaming Basket NBA
+              </Link>
+            </li>
+            <li>
+              <Link href="/kategori/combat" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+                UFC &amp; Tinju Dunia
+              </Link>
+            </li>
+            <li>
+              <Link href="/kategori/racing" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+                Formula 1 &amp; MotoGP
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h4
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              marginBottom: 12,
+              color: "var(--text-primary)",
+            }}
+          >
+            Informasi &amp; Komunitas
+          </h4>
+          <ul
+            style={{
+              listStyle: "none",
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+              fontSize: 13.5,
+            }}
+          >
+            <li>
+              <Link href="/jadwal" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+                Jadwal Pertandingan
+              </Link>
+            </li>
+            <li>
               <a
                 href="https://discord.gg/XkkAQ2PEDz"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  fontSize: "13px",
-                  color: "var(--text-secondary)",
-                  textDecoration: "none",
-                }}
-                className="hover-white"
+                style={{ color: "var(--text-secondary)", textDecoration: "none" }}
               >
-                Discord Community
+                Komunitas Discord
               </a>
             </li>
-            <li style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <ShieldAlert size={13} color="var(--accent-live)" />
-              <Link
-                href="/dmca"
-                style={{
-                  fontSize: "13px",
-                  color: "var(--text-secondary)",
-                  textDecoration: "none",
-                }}
-                className="hover-white"
-              >
-                DMCA Policy
+            <li>
+              <Link href="/dmca" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
+                Kebijakan DMCA
               </Link>
             </li>
-            <li style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Mail size={13} color="var(--accent-live)" />
-              <Link
-                href="/contact"
-                style={{
-                  fontSize: "13px",
-                  color: "var(--text-secondary)",
-                  textDecoration: "none",
-                }}
-                className="hover-white"
-              >
+            <li>
+              <Link href="/contact" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>
                 Hubungi Kami
               </Link>
             </li>

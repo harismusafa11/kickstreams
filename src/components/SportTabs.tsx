@@ -1,21 +1,10 @@
 "use client";
 
-import { SPORT_CATEGORIES, type SportCategory } from "@/lib/api";
-import { LayoutGrid } from "lucide-react";
-import type { ReactNode } from "react";
-
-const iconMap: Record<string, ReactNode> = {
-  All: <LayoutGrid size={14} />,
-  Soccer: <span style={{ fontSize: "14px" }}>⚽</span>,
-  Basketball: <span style={{ fontSize: "14px" }}>🏀</span>,
-  Football: <span style={{ fontSize: "14px" }}>🏈</span>,
-  Hockey: <span style={{ fontSize: "14px" }}>🏒</span>,
-  Baseball: <span style={{ fontSize: "14px" }}>⚾</span>,
-  Combat: <span style={{ fontSize: "14px" }}>🥊</span>,
-  Racing: <span style={{ fontSize: "14px" }}>🏎️</span>,
-  Tennis: <span style={{ fontSize: "14px" }}>🎾</span>,
-  Cricket: <span style={{ fontSize: "14px" }}>🏏</span>,
-};
+import {
+  SPORT_CATEGORIES,
+  CATEGORY_LABELS_ID,
+  type SportCategory,
+} from "@/lib/api";
 
 interface SportTabsProps {
   activeCategory: SportCategory;
@@ -29,22 +18,22 @@ export default function SportTabs({
   counts,
 }: SportTabsProps) {
   return (
-    <div className="sport-tabs" id="sport-tabs">
+    <div className="sport-tabs" id="sport-tabs" role="tablist" aria-label="Kategori Olahraga">
       {SPORT_CATEGORIES.map((cat) => {
         const count = counts?.[cat] ?? 0;
+        const label = CATEGORY_LABELS_ID[cat] || cat;
         return (
           <button
             key={cat}
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === cat}
             className={`sport-tab ${activeCategory === cat ? "active" : ""}`}
             onClick={() => onCategoryChange(cat)}
             id={`tab-${cat.toLowerCase()}`}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
-            {iconMap[cat] || <span>🏆</span>}
-            {cat}
-            {counts && (
-              <span className="tab-count">{count}</span>
-            )}
+            <span>{label}</span>
+            {counts && <span className="tab-count">{count}</span>}
           </button>
         );
       })}

@@ -1,8 +1,20 @@
-// Types for the streamfree.top API responses
+// Multi-mirror StreamFree API client with Indonesia ISP block fallback
+
+export const STREAMFREE_MIRRORS = [
+  "https://strmfree.pk",
+  "https://strmfree.st",
+  "https://streamfree.top",
+] as const;
 
 export interface TeamInfo {
   name: string;
   logo?: string;
+}
+
+export interface StreamSource {
+  quality: "SD" | "HD" | "FHD" | "4K" | string;
+  url: string;
+  live: boolean;
 }
 
 export interface MatchEvent {
@@ -17,6 +29,8 @@ export interface MatchEvent {
   thumbnail_url?: string;
   viewers?: number;
   is_external?: boolean;
+  iframe?: string;
+  additional_sources?: StreamSource[];
 }
 
 export type SportCategory =
@@ -44,57 +58,174 @@ export const SPORT_CATEGORIES: SportCategory[] = [
   "Cricket",
 ];
 
-export const SPORT_ICONS: Record<string, string> = {
-  All: "layout-grid",
-  Soccer: "circle-dot",
-  Basketball: "target",
-  Football: "shield",
-  Hockey: "swords",
-  Baseball: "diamond",
-  Combat: "flame",
-  Racing: "flag",
-  Tennis: "activity",
-  Cricket: "trophy",
+export const CATEGORY_LABELS_ID: Record<string, string> = {
+  All: "Semua",
+  Soccer: "Sepak Bola",
+  Basketball: "Basket",
+  Football: "NFL / Football",
+  Hockey: "Hoki Es",
+  Baseball: "Bisbol",
+  Combat: "UFC & Tinju",
+  Racing: "Balap / F1 / MotoGP",
+  Tennis: "Tenis",
+  Cricket: "Kriket",
 };
-
-const API_BASE = "https://streamfree.top";
 
 interface StreamsResponse {
   streams: Record<string, MatchEvent[]>;
 }
 
-export async function fetchAllMatches(): Promise<MatchEvent[]> {
-  try {
-    const res = await fetch(`${API_BASE}/streams`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return [];
-    const data: StreamsResponse = await res.json();
-    if (!data.streams) return [];
+interface SourcesResponse {
+  stream_key: string;
+  sources: StreamSource[];
+}
 
-    const all: MatchEvent[] = [];
-    for (const [category, items] of Object.entries(data.streams)) {
+export async function fetchFromMirrors<T>(
+  path: string,
+  revalidateSeconds = 60
+): Promise<{ data: T | null; mirror: string }> {
+  for (const mirror of STREAMFREE_MIRRORS) {
+    try {
+      const res = await fetch(`${mirror}${path}`, {
+        next: revalidateSeconds > 0 ? { revalidate: revalidateSeconds } : undefined,
+        cache: revalidateSeconds === 0 ? "no-store" : undefined,
+        signal: AbortSignal.timeout(4500),
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "kickTvStreams/2.0",
+        },
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as T;
+      return { data, mirror };
+    } catch {
+      // Try next mirror
+    }
+  }
+  return { data: null, mirror: STREAMFREE_MIRRORS[0] };
+}
+
+interface V1StreamsResponse {
+  count?: number;
+  streams: MatchEvent[];
+}
+
+export async function fetchAllMatches(): Promise<MatchEvent[]> {
+  const [groupedRes, v1Res] = await Promise.all([
+    fetchFromMirrors<StreamsResponse>("/streams", 60),
+    fetchFromMirrors<V1StreamsResponse>("/api/v1/streams", 60),
+  ]);
+
+  const byKey = new Map<string, MatchEvent>();
+
+  if (groupedRes.data?.streams) {
+    for (const [category, items] of Object.entries(groupedRes.data.streams)) {
       if (Array.isArray(items)) {
         for (const item of items) {
-          all.push({ ...item, category });
+          byKey.set(item.stream_key || item.id, { ...item, category });
         }
       }
     }
-    return all;
-  } catch {
-    return [];
   }
+
+  if (v1Res.data?.streams && Array.isArray(v1Res.data.streams)) {
+    const activeMirror = v1Res.mirror || groupedRes.mirror;
+    for (const item of v1Res.data.streams) {
+      const key = item.stream_key || item.id;
+      const existing = byKey.get(key);
+      const normalizedIframe = item.iframe
+        ? rewriteMirrorUrl(item.iframe, activeMirror)
+        : existing?.iframe;
+      const normalizedSources = Array.isArray(item.additional_sources)
+        ? item.additional_sources.map((s) => ({
+            ...s,
+            url: rewriteMirrorUrl(s.url, activeMirror),
+          }))
+        : existing?.additional_sources;
+
+      if (existing) {
+        byKey.set(key, {
+          ...existing,
+          viewers: item.viewers ?? existing.viewers,
+          iframe: normalizedIframe,
+          additional_sources: normalizedSources,
+        });
+      } else {
+        byKey.set(key, {
+          ...item,
+          id: item.id || item.stream_key,
+          iframe: normalizedIframe,
+          additional_sources: normalizedSources,
+        });
+      }
+    }
+  }
+
+  return Array.from(byKey.values());
 }
 
 export async function fetchMatchById(
   id: string
 ): Promise<MatchEvent | null> {
-  try {
-    const all = await fetchAllMatches();
-    return all.find((m) => m.id === id || m.stream_key === id) || null;
-  } catch {
-    return null;
+  const all = await fetchAllMatches();
+  return all.find((m) => m.id === id || m.stream_key === id) || null;
+}
+
+export async function fetchMatchSources(
+  streamKey: string
+): Promise<{ sources: StreamSource[]; activeMirror: string }> {
+  const { data, mirror } = await fetchFromMirrors<SourcesResponse>(
+    `/api/v1/sources/${encodeURIComponent(streamKey)}`,
+    0
+  );
+  if (data?.sources && Array.isArray(data.sources) && data.sources.length > 0) {
+    return {
+      sources: data.sources.map((s) => ({
+        ...s,
+        url: rewriteMirrorUrl(s.url, mirror),
+      })),
+      activeMirror: mirror,
+    };
   }
+  return { sources: [], activeMirror: mirror };
+}
+
+export function rewriteMirrorUrl(rawUrl: string, targetMirror: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const target = new URL(targetMirror);
+    const isKnownMirror = STREAMFREE_MIRRORS.some((m) =>
+      new URL(m).hostname === parsed.hostname
+    );
+    if (isKnownMirror) {
+      parsed.protocol = target.protocol;
+      parsed.host = target.host;
+      return parsed.toString();
+    }
+    return rawUrl;
+  } catch {
+    if (rawUrl.startsWith("/")) {
+      return `${targetMirror}${rawUrl}`;
+    }
+    return rawUrl;
+  }
+}
+
+export function getProxyImageUrl(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  if (rawUrl.startsWith("https://a.espncdn.com") || rawUrl.startsWith("https://espncdn.com")) {
+    return rawUrl;
+  }
+  return `/api/proxy-image?url=${encodeURIComponent(rawUrl)}`;
+}
+
+export function isChannelEvent(match: MatchEvent): boolean {
+  const hasVsDelimiter = [" vs ", " v ", " VS ", " Vs "].some((d) =>
+    match.name?.includes(d)
+  );
+  if (hasVsDelimiter) return false;
+  if (match.team1?.name && match.team2?.name) return false;
+  return true;
 }
 
 export function getMatchStatus(
@@ -102,7 +233,7 @@ export function getMatchStatus(
 ): "live" | "upcoming" | "finished" {
   const now = Math.floor(Date.now() / 1000);
   const matchTime = match.match_timestamp;
-  const nineMinutes = 9 * 60; // 9 minutes before = LIVE (matching streamfree logic: diff <= 540)
+  const nineMinutes = 9 * 60;
   const threeHours = 3 * 60 * 60;
 
   if (now >= matchTime - nineMinutes && now <= matchTime + threeHours) {
@@ -116,18 +247,16 @@ export function getMatchStatus(
 
 export function formatMatchTime(timestamp: number): string {
   const date = new Date(timestamp * 1000);
-  
-  // Format time in Asia/Jakarta timezone (WIB)
+
   const timeStr = date.toLocaleTimeString("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-    timeZone: "Asia/Jakarta"
+    timeZone: "Asia/Jakarta",
   });
 
-  const getJakartaDateString = (d: Date) => {
-    return d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" });
-  };
+  const getJakartaDateString = (d: Date) =>
+    d.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" });
 
   const todayStr = getJakartaDateString(new Date());
   const matchDateStr = getJakartaDateString(date);
@@ -146,7 +275,7 @@ export function formatMatchTime(timestamp: number): string {
   const dateStr = date.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
-    timeZone: "Asia/Jakarta"
+    timeZone: "Asia/Jakarta",
   });
 
   return `${dateStr}, ${timeStr} WIB`;
@@ -178,5 +307,6 @@ export function getTeamNames(match: MatchEvent): { home: string; away: string } 
 }
 
 export function getCategoryDisplayName(category: string): string {
-  return category.charAt(0).toUpperCase() + category.slice(1);
+  const cap = category.charAt(0).toUpperCase() + category.slice(1);
+  return CATEGORY_LABELS_ID[cap] || cap;
 }

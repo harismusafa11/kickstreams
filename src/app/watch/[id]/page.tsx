@@ -3,7 +3,13 @@ import { Suspense } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PlayerView from "@/components/PlayerView";
-import { fetchMatchById, getTeamNames, getCategoryDisplayName } from "@/lib/api";
+import {
+  fetchAllMatches,
+  fetchMatchById,
+  getMatchStatus,
+  getTeamNames,
+  getCategoryDisplayName,
+} from "@/lib/api";
 
 export async function generateMetadata(
   props: PageProps<"/watch/[id]">
@@ -12,7 +18,7 @@ export async function generateMetadata(
   const match = await fetchMatchById(id);
 
   if (!match) {
-    return { title: "Match Not Found — kickTvStreams" };
+    return { title: "Pertandingan Tidak Ditemukan | kickTvStreams" };
   }
 
   const { home, away } = getTeamNames(match);
@@ -20,8 +26,8 @@ export async function generateMetadata(
   const categoryName = getCategoryDisplayName(match.category);
   const leagueName = match.league || categoryName;
 
-  const title = `Nonton Live Streaming ${matchTitle} Gratis — kickTvStreams`;
-  const description = `Link streaming nonton ${matchTitle} (${leagueName}) tanpa VPN dan anti buffering. Watch ${matchTitle} live sports stream HD free on kickTvStreams.`;
+  const title = `Nonton Live Streaming ${matchTitle} Gratis`;
+  const description = `Link streaming nonton ${matchTitle} (${leagueName}) tanpa VPN dan anti buffering. Tonton siaran langsung kualitas HD gratis di kickTvStreams.`;
 
   return {
     title,
@@ -74,7 +80,10 @@ function PlayerSkeleton() {
 }
 
 async function WatchContent({ id }: { id: string }) {
-  const match = await fetchMatchById(id);
+  const allMatches = await fetchAllMatches();
+  const match =
+    allMatches.find((m) => m.id === id || m.stream_key === id) ||
+    (await fetchMatchById(id));
 
   if (!match) {
     return (
@@ -93,27 +102,42 @@ async function WatchContent({ id }: { id: string }) {
             <line x1="9" y1="9" x2="15" y2="15" />
           </svg>
         </div>
-        <h3>Match Not Found</h3>
-        <p>This match might have been removed or the link is invalid.</p>
+        <h3>Pertandingan Tidak Ditemukan</h3>
+        <p>Siaran ini mungkin sudah berakhir atau tautan tidak valid.</p>
       </div>
     );
   }
+
+  const relatedMatches = allMatches
+    .filter((m) => m.stream_key !== match.stream_key)
+    .sort((a, b) => {
+      const order = { live: 0, upcoming: 1, finished: 2 };
+      const diff = order[getMatchStatus(a)] - order[getMatchStatus(b)];
+      if (diff !== 0) return diff;
+      const sameCatA = a.category === match.category ? 0 : 1;
+      const sameCatB = b.category === match.category ? 0 : 1;
+      if (sameCatA !== sameCatB) return sameCatA - sameCatB;
+      return a.match_timestamp - b.match_timestamp;
+    })
+    .slice(0, 3);
 
   const { home, away } = getTeamNames(match);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
-    "name": away ? `${home} vs ${away}` : home,
-    "startDate": new Date(match.match_timestamp * 1000).toISOString(),
-    "sport": getCategoryDisplayName(match.category),
-    "homeTeam": {
+    name: away ? `${home} vs ${away}` : home,
+    startDate: new Date(match.match_timestamp * 1000).toISOString(),
+    sport: getCategoryDisplayName(match.category),
+    homeTeam: {
       "@type": "SportsOrganization",
-      "name": home,
+      name: home,
     },
-    "awayTeam": away ? {
-      "@type": "SportsOrganization",
-      "name": away,
-    } : undefined,
+    awayTeam: away
+      ? {
+          "@type": "SportsOrganization",
+          name: away,
+        }
+      : undefined,
   };
 
   return (
@@ -122,7 +146,7 @@ async function WatchContent({ id }: { id: string }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PlayerView match={match} />
+      <PlayerView match={match} relatedMatches={relatedMatches} />
     </>
   );
 }

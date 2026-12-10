@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { Tv, Users } from "lucide-react";
 import {
   type MatchEvent,
   getMatchStatus,
   formatMatchTime,
   getTeamNames,
   getCategoryDisplayName,
+  getProxyImageUrl,
+  isChannelEvent,
 } from "@/lib/api";
 
 interface MatchCardProps {
@@ -14,58 +17,57 @@ interface MatchCardProps {
 
 function getUpcomingCountdown(timestamp: number): string {
   const diffMs = timestamp * 1000 - Date.now();
-  if (diffMs <= 0) return "1m";
+  if (diffMs <= 0) return "Segera";
 
   const diffMins = Math.floor(diffMs / 60000);
   if (diffMins < 60) {
-    return `${diffMins}m`;
+    return `${diffMins}m lagi`;
   }
 
   const diffHours = Math.floor(diffMs / 3600000);
   const remainingMins = Math.floor((diffMs % 3600000) / 60000);
   if (diffHours < 24) {
-    return `${diffHours}h ${remainingMins}m`;
+    return `${diffHours}j ${remainingMins}m`;
   }
 
   const diffDays = Math.floor(diffMs / 86400000);
   const remainingHours = Math.floor((diffMs % 86400000) / 3600000);
-  return `${diffDays}d ${remainingHours}h`;
+  return `${diffDays}h ${remainingHours}j`;
 }
 
-export default function MatchCard({ match, index = 0 }: MatchCardProps) {
+export default function MatchCard({ match }: MatchCardProps) {
   const status = getMatchStatus(match);
+  const isChannel = isChannelEvent(match);
   const { home, away } = getTeamNames(match);
-  const animDelay = Math.min(index, 8);
 
-  const homeLogo = match.team1?.logo;
-  const awayLogo = match.team2?.logo;
+  const homeLogoUrl = getProxyImageUrl(match.team1?.logo);
+  const awayLogoUrl = getProxyImageUrl(match.team2?.logo);
 
-  const homeLogoUrl = homeLogo
-    ? homeLogo.startsWith("http")
-      ? homeLogo
-      : `https://streamfree.top${homeLogo}`
-    : null;
-
-  const awayLogoUrl = awayLogo
-    ? awayLogo.startsWith("http")
-      ? awayLogo
-      : `https://streamfree.top${awayLogo}`
-    : null;
+  const cardStateClass = isChannel
+    ? "is-channel"
+    : status === "live"
+    ? "is-live"
+    : status === "upcoming"
+    ? "is-upcoming"
+    : "is-finished";
 
   return (
     <Link
       href={`/watch/${match.stream_key}`}
-      className="match-card-box-43"
+      className={`match-card-editorial ${cardStateClass}`}
       id={`match-${match.id}`}
-      style={{
-        animationDelay: `${animDelay * 50}ms`,
-        textDecoration: "none",
-      }}
     >
-      {/* Top Row: Badges */}
       <div className="mcb-top">
-        {status === "live" ? (
-          <span className="mcb-badge-live">LIVE</span>
+        {isChannel ? (
+          <span className="mcb-badge-channel">
+            <Tv size={12} />
+            CHANNEL 24/7
+          </span>
+        ) : status === "live" ? (
+          <span className="mcb-badge-live">
+            <span className="mcb-live-dot" />
+            LIVE SEKARANG
+          </span>
         ) : status === "upcoming" ? (
           <span className="mcb-badge-upcoming">
             {getUpcomingCountdown(match.match_timestamp)}
@@ -74,46 +76,85 @@ export default function MatchCard({ match, index = 0 }: MatchCardProps) {
           <span className="mcb-badge-upcoming">SELESAI</span>
         )}
 
-        {status === "live" && match.viewers !== undefined && (
+        {match.viewers !== undefined && match.viewers > 0 ? (
           <div className="mcb-viewers">
-            <span className="mcb-viewers-dot" />
-            <span>{match.viewers > 0 ? match.viewers : "0"}</span>
+            <Users size={12} />
+            <span>{match.viewers}</span>
           </div>
+        ) : (
+          <span className="mcb-cat-tag">
+            {getCategoryDisplayName(match.category)}
+          </span>
         )}
       </div>
 
-      {/* Middle Row: Logos */}
-      <div className="mcb-logos">
-        {homeLogoUrl ? (
-          <img src={homeLogoUrl} alt={home} className="mcb-logo" />
-        ) : (
-          <div className="mcb-logo-fallback">{home.charAt(0).toUpperCase()}</div>
-        )}
+      <div className="mcb-body">
 
-        <span className="mcb-vs">vs</span>
-
-        {away && awayLogoUrl ? (
-          <img src={awayLogoUrl} alt={away} className="mcb-logo" />
-        ) : away ? (
-          <div className="mcb-logo-fallback">{away.charAt(0).toUpperCase()}</div>
-        ) : (
-          <div className="mcb-logo-fallback">?</div>
-        )}
-      </div>
-
-      {/* Bottom Section: Info text details INSIDE the card */}
-      <div className="mcb-info">
-        <h3 className="mcb-title">
-          {home} {away ? `vs ${away}` : ""}
-        </h3>
-        <div className="mcb-footer-details">
-          <span className="mcb-league">
-            {match.league || getCategoryDisplayName(match.category)}
-          </span>
-          <span className="mcb-time-text">
-            {formatMatchTime(match.match_timestamp)}
-          </span>
+      {isChannel ? (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            padding: "8px 0 14px",
+          }}
+        >
+          {homeLogoUrl ? (
+            <img src={homeLogoUrl} alt={home} className="mcb-logo" />
+          ) : (
+            <div className="mcb-logo-fallback">
+              <Tv size={20} />
+            </div>
+          )}
+          <div>
+            <h3 className="mcb-title" style={{ marginBottom: 4 }}>
+              {match.name}
+            </h3>
+            <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
+              Siaran TV Olahraga Langsung
+            </span>
+          </div>
         </div>
+      ) : (
+        <>
+          <div className="mcb-logos">
+            {homeLogoUrl ? (
+              <img src={homeLogoUrl} alt={home} className="mcb-logo" />
+            ) : (
+              <div className="mcb-logo-fallback">
+                {home.charAt(0).toUpperCase()}
+              </div>
+            )}
+
+            <span className="mcb-vs">vs</span>
+
+            {away && awayLogoUrl ? (
+              <img src={awayLogoUrl} alt={away} className="mcb-logo" />
+            ) : away ? (
+              <div className="mcb-logo-fallback">
+                {away.charAt(0).toUpperCase()}
+              </div>
+            ) : (
+              <div className="mcb-logo-fallback">-</div>
+            )}
+          </div>
+
+          <h3 className="mcb-title">
+            {home} {away ? `vs ${away}` : ""}
+          </h3>
+        </>
+      )}
+      </div>
+
+      <div className="mcb-footer-details">
+        <span>{match.league || getCategoryDisplayName(match.category)}</span>
+        <span className="mcb-time-text">
+          {isChannel
+            ? "Tersedia Sekarang"
+            : status === "live"
+            ? "Tonton Live"
+            : formatMatchTime(match.match_timestamp)}
+        </span>
       </div>
     </Link>
   );
