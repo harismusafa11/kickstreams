@@ -62,9 +62,13 @@ interface Announcement {
 type MirrorMode = "https://strmfree.pk" | "https://strmfree.st" | "proxy";
 
 function buildInitialSources(match: MatchEvent): StreamSource[] {
-  const list: StreamSource[] = [];
-  if (match.iframe) {
-    list.push({ quality: "FHD", url: match.iframe, live: getMatchStatus(match) === "live" });
+  const isLive = getMatchStatus(match) === "live";
+  const baseEmbedUrl = `https://strmfree.pk/embed/${match.category}/${match.stream_key}`;
+  const list: StreamSource[] = [
+    { quality: "Server 1", url: baseEmbedUrl, live: isLive },
+  ];
+  if (match.iframe && !list.some((x) => x.url === match.iframe)) {
+    list.push({ quality: "FHD", url: match.iframe, live: isLive });
   }
   if (Array.isArray(match.additional_sources)) {
     for (const s of match.additional_sources) {
@@ -148,7 +152,15 @@ export default function PlayerView({ match, relatedMatches = [] }: PlayerViewPro
       .then((res) => (res.ok ? res.json() : { sources: [] }))
       .then((data) => {
         if (Array.isArray(data.sources) && data.sources.length > 0) {
-          setSources(data.sources);
+          setSources((prev) => {
+            const merged = [...prev];
+            for (const s of data.sources as StreamSource[]) {
+              if (!merged.some((x) => x.url === s.url)) {
+                merged.push(s);
+              }
+            }
+            return merged;
+          });
         }
       })
       .catch(() => {});
@@ -465,14 +477,14 @@ export default function PlayerView({ match, relatedMatches = [] }: PlayerViewPro
                 className={`source-btn ${mirrorMode === "https://strmfree.pk" ? "active" : ""}`}
                 onClick={() => setMirrorMode("https://strmfree.pk")}
               >
-                Mirror 1 (strmfree.pk)
+                Mirror 1
               </button>
               <button
                 type="button"
                 className={`source-btn ${mirrorMode === "https://strmfree.st" ? "active" : ""}`}
                 onClick={() => setMirrorMode("https://strmfree.st")}
               >
-                Mirror 2 (strmfree.st)
+                Mirror 2
               </button>
               <button
                 type="button"
@@ -656,17 +668,35 @@ export default function PlayerView({ match, relatedMatches = [] }: PlayerViewPro
                 <span>Live Chat</span>
                 <span
                   style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: "50%",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    padding: "2px 8px",
+                    borderRadius: 4,
                     background:
                       wsStatus === "connecting"
+                        ? "rgba(217, 155, 38, 0.14)"
+                        : "var(--accent-emerald-soft)",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color:
+                      wsStatus === "connecting"
                         ? "var(--accent-amber)"
-                        : "var(--accent-emerald)",
+                        : "#94d3b2",
                   }}
-                />
-                <span style={{ fontSize: 11, color: "var(--text-secondary)", fontWeight: 500 }}>
-                  {wsStatus === "connected" ? "Realtime" : wsStatus === "polling" ? "Live Sync" : "..."}
+                >
+                  <span
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: "50%",
+                      background:
+                        wsStatus === "connecting"
+                          ? "var(--accent-amber)"
+                          : "var(--accent-emerald)",
+                    }}
+                  />
+                  {wsStatus === "connecting" ? "Menghubungkan" : "Terhubung"}
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, color: "var(--text-secondary)" }}>

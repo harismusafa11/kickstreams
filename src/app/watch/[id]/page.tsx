@@ -11,6 +11,8 @@ import {
   getCategoryDisplayName,
 } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(
   props: PageProps<"/watch/[id]">
 ): Promise<Metadata> {

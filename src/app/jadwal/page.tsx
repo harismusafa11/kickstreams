@@ -4,6 +4,8 @@ import Footer from "@/components/Footer";
 import ScheduleBoard from "@/components/ScheduleBoard";
 import { fetchAllMatches, getMatchStatus } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Jadwal Pertandingan Olahraga Hari Ini & Besok",
   description:

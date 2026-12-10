@@ -11,6 +11,8 @@ import {
 } from "@/lib/api";
 import { Tv, ArrowLeft } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {

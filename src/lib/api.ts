@@ -231,6 +231,11 @@ export function isChannelEvent(match: MatchEvent): boolean {
 export function getMatchStatus(
   match: MatchEvent
 ): "live" | "upcoming" | "finished" {
+  // 24/7 TV channels (e.g. Sky Sports F1, Willow, RedZone) are always live
+  if (isChannelEvent(match)) {
+    return "live";
+  }
+
   // If upstream API explicitly flags any source as live, treat the match as live
   if (match.additional_sources?.some((s) => s.live === true)) {
     return "live";

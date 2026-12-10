@@ -43,13 +43,12 @@ export default function MatchCard({ match }: MatchCardProps) {
   const homeLogoUrl = getProxyImageUrl(match.team1?.logo);
   const awayLogoUrl = getProxyImageUrl(match.team2?.logo);
 
-  const cardStateClass = isChannel
-    ? "is-channel"
-    : status === "live"
-    ? "is-live"
-    : status === "upcoming"
-    ? "is-upcoming"
-    : "is-finished";
+  const cardStateClass =
+    status === "live"
+      ? "is-live"
+      : status === "upcoming"
+      ? "is-upcoming"
+      : "is-finished";
 
   return (
     <Link
@@ -59,10 +58,16 @@ export default function MatchCard({ match }: MatchCardProps) {
     >
       <div className="mcb-top">
         {isChannel ? (
-          <span className="mcb-badge-channel">
-            <Tv size={12} />
-            CHANNEL 24/7
-          </span>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span className="mcb-badge-live">
+              <span className="mcb-live-dot" />
+              LIVE
+            </span>
+            <span className="mcb-badge-channel">
+              <Tv size={11} />
+              24/7
+            </span>
+          </div>
         ) : status === "live" ? (
           <span className="mcb-badge-live">
             <span className="mcb-live-dot" />
@@ -149,10 +154,10 @@ export default function MatchCard({ match }: MatchCardProps) {
       <div className="mcb-footer-details">
         <span>{match.league || getCategoryDisplayName(match.category)}</span>
         <span className="mcb-time-text">
-          {isChannel
-            ? "Tersedia Sekarang"
-            : status === "live"
+          {status === "live"
             ? "Tonton Live"
+            : isChannel
+            ? "Tersedia Sekarang"
             : formatMatchTime(match.match_timestamp)}
         </span>
       </div>

@@ -9,7 +9,6 @@ import {
   type MatchEvent,
   type SportCategory,
   getMatchStatus,
-  isChannelEvent,
   SPORT_CATEGORIES,
   getCategoryDisplayName,
 } from "@/lib/api";
@@ -71,16 +70,9 @@ function MatchListContent({ matches }: MatchListProps) {
     });
   }, [matches, activeCategory, query]);
 
-  const channelMatches = filtered.filter((m) => isChannelEvent(m));
-  const liveMatches = filtered.filter(
-    (m) => !isChannelEvent(m) && getMatchStatus(m) === "live"
-  );
-  const upcomingMatches = filtered.filter(
-    (m) => !isChannelEvent(m) && getMatchStatus(m) === "upcoming"
-  );
-  const finishedMatches = filtered.filter(
-    (m) => !isChannelEvent(m) && getMatchStatus(m) === "finished"
-  );
+  const liveMatches = filtered.filter((m) => getMatchStatus(m) === "live");
+  const upcomingMatches = filtered.filter((m) => getMatchStatus(m) === "upcoming");
+  const finishedMatches = filtered.filter((m) => getMatchStatus(m) === "finished");
 
   useGSAP(
     () => {
@@ -171,21 +163,6 @@ function MatchListContent({ matches }: MatchListProps) {
         </>
       )}
 
-      {/* Channel TV 24/7 Section */}
-      {channelMatches.length > 0 && (
-        <>
-          <div className="section-header" id="channels-section">
-            <h2 className="section-title">Channel TV Olahraga 24/7</h2>
-            <span className="section-count">{channelMatches.length} Channel</span>
-          </div>
-          <div className="match-grid">
-            {channelMatches.map((match, i) => (
-              <MatchCard key={`ch-${match.id}`} match={match} index={i} />
-            ))}
-          </div>
-        </>
-      )}
-
       {/* Finished Matches (Collapsible, no replay) */}
       {finishedMatches.length > 0 && (
         <>
@@ -210,7 +187,7 @@ function MatchListContent({ matches }: MatchListProps) {
             </button>
           </div>
 
-          {(showFinished || (liveMatches.length === 0 && upcomingMatches.length === 0 && channelMatches.length === 0)) && (
+          {(showFinished || (liveMatches.length === 0 && upcomingMatches.length === 0)) && (
             <div className="match-grid">
               {finishedMatches.map((match, i) => (
                 <MatchCard key={`finished-${match.id}`} match={match} index={i} />

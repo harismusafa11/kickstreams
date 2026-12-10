@@ -8,6 +8,8 @@ import Footer from "@/components/Footer";
 import AdBanner from "@/components/AdBanner";
 import { fetchAllMatches, getMatchStatus } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 function MatchGridSkeleton() {
   return (
     <div className="match-grid" style={{ marginTop: 32 }}>
